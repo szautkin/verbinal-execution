@@ -26,6 +26,9 @@ eval "$(python3 "$VERBINAL_DIR/read_config.py" "$CONFIG_PATH" "$USER_HOME" 2>/de
 export VERBINAL_EXEC_DIR VERBINAL_POLL_MS VERBINAL_OUTPUT_CAP \
        VERBINAL_TIMEOUT_CEIL VERBINAL_MEM_PERCENT
 export VERBINAL_STATUS="${VERBINAL_EXEC_DIR:-$USER_HOME/.verbinal/exec}/status.json"
+# Per-user installs (`pip install --user`) land here and are importable via
+# sitecustomize.py in the image venv (see opt/verbinal/sitecustomize.py).
+export PYTHONUSERBASE="${PYTHONUSERBASE:-$USER_HOME/.local}"
 
 echo "verbinal-compute: starting (home=$USER_HOME exec=$VERBINAL_EXEC_DIR port=$VERBINAL_PORT)"
 

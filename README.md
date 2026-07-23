@@ -131,7 +131,7 @@ silently yields defaults.
     "poll_interval_ms": 1000,
     "output_cap_bytes": 262144,
     "timeout_ceiling_seconds": 900,
-    "mem_fraction": 0.75
+    "mem_fraction": 0
   }
 }
 ```
@@ -142,7 +142,7 @@ silently yields defaults.
 | `poll_interval_ms` | `1000` | 100–60000 | Inbox poll cadence. Heartbeat refreshes at ≤ this interval (and ≤ 2 s), staying fresher than the client's 3×-poll staleness bound. |
 | `output_cap_bytes` | `262144` | 1024–1048576 | Per-stream stdout/stderr cap before tail-truncation. |
 | `timeout_ceiling_seconds` | `900` | 1–3600 | Upper clamp on a request's `timeout_seconds`. |
-| `mem_fraction` | `0.75` | 0.10–0.95 | Per-request address-space (`ulimit -v`) ceiling as a fraction of the session memory limit, so one request can't OOM-kill the pod. |
+| `mem_fraction` | `0` | 0–0.95 | Optional per-request address-space (`ulimit -v`) ceiling as a fraction of session RAM. **Off by default** — JAX/XLA needs large virtual address space that is not RSS; the cgroup still bounds the pod. Set e.g. `0.75` to opt back in. |
 
 ## Health / readiness
 
@@ -150,7 +150,7 @@ silently yields defaults.
 heartbeat and a **live activity record**:
 
 ```json
-{ "ready":true, "watcher_version":"1.0.0", "pid":1,
+{ "ready":true, "watcher_version":"1.1.0", "pid":1,
   "languages":["python","bash"], "poll_interval_ms":1000,
   "resolved_home":"/arc/home/<user>", "resolved_user":"<user>",
   "state":"processing", "processed_count":7,
@@ -199,22 +199,28 @@ This image runs arbitrary agent-supplied code **as the CANFAR user** — intende
 Blast radius equals what that user could do at a terminal; the watcher grants no
 extra privilege. There is no inbound network and no listening port for the work
 channel — the only channel is `/arc`. Per-request: enforced wall-clock timeout
-(`timeout --signal=TERM --kill-after=5s`), `ulimit -t` (CPU) and `ulimit -v`
-(address space, a fraction of session RAM), and output caps. `id` is treated as
-untrusted: sanitized for paths, never `eval`'d, never interpolated into a shell
-string — code is always staged to a file and the file is run.
+(`timeout --signal=TERM --kill-after=5s`), `ulimit -t` (CPU), optional
+`ulimit -v` (off by default; see `mem_fraction`), and output caps. `id` is
+treated as untrusted: sanitized for paths, never `eval`'d, never interpolated
+into a shell string — code is always staged to a file and the file is run.
 
 ## Bundled Python packages (what agent code can import)
 
 Rather than the multi-GB `skaha/astroml` base, this image uses a lean
-`python:3.11-slim` base carrying the **star-ai-images science stack** (see
-`requirements.txt`), installed into a venv that becomes the default `python3`.
-Result: a **~1 GB image** (venv ≈ 870 MB) with the full stack — `numpy`,
-`scipy`, `pandas`, `matplotlib`, `astropy`, `astroquery`, `photutils`,
-`specutils`, `reproject`, `regions`, `fitsio`, `h5py`, `scikit-learn`,
-`scikit-image`, `ipython`, `tqdm`, `pyyaml`, `requests`, and `canfar` — plus
-their dependencies (~135 packages total). The notebook server (`jupyter`) from
-the star-ai list is intentionally omitted (useless headless, large).
+`python:3.11-slim` base carrying the **star-ai-images science stack** plus a
+JAX/STARRED/BAGPIPES astronomy layer (see `requirements.txt`), installed into a
+venv that becomes the default `python3`. Result: a **~1.7 GB image** with the
+full stack — `numpy`, `scipy`, `pandas`, `matplotlib`, `astropy`, `astroquery`,
+`photutils`, `specutils`, `reproject`, `regions`, `fitsio`, `h5py`,
+`scikit-learn`, `scikit-image`, `jax`/`jaxlib` (CPU), `optax`, `starred-astro`,
+`bagpipes`, `nautilus-sampler`, `ipython`, `tqdm`, `pyyaml`, `requests`, and
+`canfar` — plus their dependencies. The notebook server (`jupyter`) from the
+star-ai list is intentionally omitted (useless headless, large).
+
+**Extra packages:** `/opt/venv` is not writable by the session user. User site
+is enabled (`sitecustomize.py` + `PYTHONUSERBASE=$HOME/.local`), so agents can
+`python3 -m pip install --user <pkg>` and import it with the same `python3`
+`run_code` uses.
 
 **The live, authoritative list is the `:5000` health endpoint's `packages`
 field** (see below) — that's the ground truth from the same interpreter agent
@@ -225,7 +231,7 @@ code runs. Add/remove packages by editing `requirements.txt` and rebuilding.
 linux/amd64 only (arm64 fails at pull). Published image:
 
 ```
-images.canfar.net/private-test/verbinal-execution:0.0.1
+images.canfar.net/private-test/verbinal-execution:0.0.2
 ```
 
 Build a clean single-arch image and push (provenance/SBOM attestations off so
@@ -233,8 +239,8 @@ the registry gets a plain amd64 image):
 
 ```bash
 docker build --platform linux/amd64 --provenance=false --sbom=false \
-  -t images.canfar.net/private-test/verbinal-execution:0.0.1 .
-docker push images.canfar.net/private-test/verbinal-execution:0.0.1
+  -t images.canfar.net/private-test/verbinal-execution:0.0.2 .
+docker push images.canfar.net/private-test/verbinal-execution:0.0.2
 ```
 
 - **Base image** is the build arg `BASE_IMAGE`, defaulting to

@@ -6,7 +6,7 @@
 REGISTRY ?= images.canfar.net
 PROJECT  ?= private-test
 NAME     ?= verbinal-execution
-TAG      ?= 0.0.1
+TAG      ?= 0.0.2
 IMAGE    := $(REGISTRY)/$(PROJECT)/$(NAME):$(TAG)
 DEV_IMAGE := $(NAME):dev
 PLATFORM := linux/amd64

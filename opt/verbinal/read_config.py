@@ -14,7 +14,7 @@ for other Verbinal components without collision:
         "poll_interval_ms": 1000,
         "output_cap_bytes": 262144,
         "timeout_ceiling_seconds": 900,
-        "mem_fraction": 0.75
+        "mem_fraction": 0
       }
     }
 
@@ -34,7 +34,9 @@ DEFAULTS = {
     "poll_interval_ms": 1000,
     "output_cap_bytes": 262144,  # 256 KiB; client hard cap is 1 MiB
     "timeout_ceiling_seconds": 900,
-    "mem_percent": 75,  # cap address space at this % of session RAM
+    # 0 = do not set ulimit -v (default). JAX/XLA needs large VAS; the cgroup
+    # already bounds RSS. Set mem_fraction in (0,1] to opt back into ulimit -v.
+    "mem_percent": 0,
 }
 
 # Clamp ranges keep a hostile/typo'd config from producing degenerate settings.
@@ -42,7 +44,7 @@ CLAMPS = {
     "poll_interval_ms": (100, 60000),
     "output_cap_bytes": (1024, 1048576),
     "timeout_ceiling_seconds": (1, 3600),
-    "mem_percent": (10, 95),
+    "mem_percent": (0, 95),
 }
 
 

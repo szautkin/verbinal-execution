@@ -15,8 +15,8 @@ beyond that:
   `eval`'d, and never interpolated into a shell string. Code is always staged to
   a file and the file is run.
 - **Per-request limits.** Wall-clock timeout (`timeout --kill-after`), `ulimit`
-  on CPU time and address space (a fraction of session RAM, so one request can't
-  OOM-kill the pod), and output caps.
+  on CPU time, optional `ulimit -v` on address space (off by default — the
+  cgroup bounds the pod; a blunt VAS cap breaks JAX/XLA), and output caps.
 - **Never assumes root.** All writes are under the user's `/arc` home and
   `/scratch`; the image works at whatever uid/gid Skaha assigns.
 

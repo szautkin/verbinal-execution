@@ -80,3 +80,7 @@ Edit `requirements.txt` and rebuild. The live, authoritative list is exposed by
 the `:5000` health endpoint's `packages` field, and `test/imports.sh` verifies
 the stack actually imports in the runtime image — update it if you add a package
 that needs a runtime shared library.
+
+For optional one-off extras without rebaking the image, session users can
+`python3 -m pip install --user <pkg>` (user site is enabled; packages land under
+`$HOME/.local`).

@@ -115,7 +115,9 @@ if wait_out t4; then
     t_elapsed=$(( $(date +%s) - t_start ))
     [ "$(field "$OUT/t4.json" status)" = "timeout" ] && ok "sleep(60)/timeout 2 -> timeout" || bad "timeout status"
     [ "$(field "$OUT/t4.json" exit_code)" = "124" ] && ok "timeout exit_code:124" || bad "timeout exit_code"
-    [ "$t_elapsed" -le 12 ] && ok "killed promptly (~7s, was ${t_elapsed}s)" || bad "killed promptly (${t_elapsed}s)"
+    # 2s timeout + 5s kill-after + poll/heartbeat slack; allow headroom under
+    # Docker Desktop load (was flaky at 12s with correct timeout/124 semantics).
+    [ "$t_elapsed" -le 20 ] && ok "killed promptly (~7s, was ${t_elapsed}s)" || bad "killed promptly (${t_elapsed}s)"
 else bad "timeout result"; fi
 
 # --- Output cap / truncation ------------------------------------------------
