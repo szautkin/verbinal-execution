@@ -30,7 +30,10 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install --upgrade pip wheel setuptools && \
-    pip install -r /tmp/requirements.txt
+    pip install -r /tmp/requirements.txt && \
+    # bagpipes writes d_igm_grid_inoue14.fits on first import into its own
+    # package tree; pre-generate as root so the non-writable runtime venv works.
+    python -c "import bagpipes"
 
 # ---- runtime: slim base + the venv, no toolchain ----------------------------
 FROM ${BASE_IMAGE} AS runtime
@@ -60,7 +63,13 @@ RUN chmod 0755 /opt/verbinal/watcher.sh \
                /opt/verbinal/build_result.py \
                /opt/verbinal/read_config.py \
                /opt/verbinal/status_writer.py \
-               /opt/verbinal/health_server.py
+               /opt/verbinal/health_server.py \
+               /opt/verbinal/sitecustomize.py \
+    # Enable `pip install --user` imports for the session user (venv is
+    # root-owned). sitecustomize is auto-loaded from site-packages on startup.
+    && pyver="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" \
+    && cp /opt/verbinal/sitecustomize.py \
+          "/opt/venv/lib/python${pyver}/site-packages/sitecustomize.py"
 
 # /skaha/startup.sh is the contributed-session launch contract.
 RUN mkdir -p /skaha

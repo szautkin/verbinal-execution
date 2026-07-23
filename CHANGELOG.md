@@ -6,19 +6,36 @@ to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-07-23
+
+New Harbor/Skaha image tag: `images.canfar.net/private-test/verbinal-execution:0.0.2`.
+
 ### Added
-- Linting and formatting: Ruff (config in `pyproject.toml`), ShellCheck for the
-  shell scripts, Hadolint for the Dockerfile (`.hadolint.yaml`), and actionlint
-  for the workflows.
-- CI `lint` job running all of the above on every push/PR, alongside the
-  existing Docker build-and-test job.
-- `.pre-commit-config.yaml` mirroring the CI lint job, plus `.editorconfig`.
-- Open-source project scaffolding: `CODE_OF_CONDUCT.md`, issue and pull-request
-  templates, and a Dependabot config for GitHub Actions / Docker / pip.
+- Baked JAX astronomy + SED stack: `jax`/`jaxlib` 0.10.2 (CPU), `optax`,
+  `starred-astro`, `bagpipes`, and `nautilus-sampler` (see `requirements.txt`).
+  The bagpipes IGM grid (`d_igm_grid_inoue14.fits`) is pre-generated at build
+  time so first import works for non-root Skaha uids.
+- User-site installs: `sitecustomize.py` enables `site.ENABLE_USER_SITE` for the
+  image venv; `startup.sh` sets `PYTHONUSERBASE=$HOME/.local` so
+  `python3 -m pip install --user <pkg>` is importable by `run_code`.
+- Import smokes for JAX devices/compute and user-site enablement.
 
 ### Changed
-- Applied Ruff lint/format fixes to the `opt/verbinal/` helpers (f-strings,
-  `datetime.UTC`, import sorting, `contextlib.suppress`) with no behavior change.
+- Default `mem_fraction` / `VERBINAL_MEM_PERCENT` is **0** (no `ulimit -v`).
+  JAX/XLA reserves large virtual address space that is not RSS; the previous
+  75% VAS cap aborted `jax.devices()`. Opt back in via config if needed.
+  Watcher version → `1.1.0`.
+- Bumped science-stack floors: `scipy>=1.17.1`, `reproject>=0.19.0`,
+  `regions>=0.11`, `fitsio>=1.3.0`, `scikit-learn>=1.9.0`,
+  `scikit-image>=0.26.0`.
+- CI Actions: `actions/checkout@v7`, `actions/setup-python@v6`,
+  `docker/setup-buildx-action@v4`, `docker/build-push-action@v7`.
+- Image size guidance ~1.7 GB (BAGPIPES model grids + jaxlib dominate the bump).
+
+### Prior unreleased (landed in 0.0.2 tree)
+- Linting and formatting: Ruff, ShellCheck, Hadolint, actionlint; CI `lint` job;
+  `.pre-commit-config.yaml`, `.editorconfig`.
+- Open-source scaffolding: `CODE_OF_CONDUCT.md`, issue/PR templates, Dependabot.
 
 ## [0.0.1] - 2026-06-02
 
@@ -47,5 +64,6 @@ Initial release.
 - Test suites: `checklist.sh` (37), `integration.sh` (14), `imports.sh` (19),
   and a GitHub Actions workflow that builds the image and runs all three.
 
-[Unreleased]: https://github.com/szautkin/verbinal-execution/compare/0.0.1...HEAD
+[Unreleased]: https://github.com/szautkin/verbinal-execution/compare/0.0.2...HEAD
+[0.0.2]: https://github.com/szautkin/verbinal-execution/compare/0.0.1...0.0.2
 [0.0.1]: https://github.com/szautkin/verbinal-execution/releases/tag/0.0.1

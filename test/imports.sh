@@ -12,7 +12,7 @@
 # shellcheck disable=SC2015
 
 set -u
-PKGS="numpy scipy pandas matplotlib astropy astroquery photutils specutils reproject regions fitsio h5py sklearn skimage yaml requests tqdm IPython canfar"
+PKGS="numpy scipy pandas matplotlib astropy astroquery photutils specutils reproject regions fitsio h5py sklearn skimage yaml requests tqdm IPython canfar jax jaxlib optax starred bagpipes nautilus"
 PASS=0; FAIL=0
 for p in $PKGS; do
     if python3 -c "import $p" 2>/tmp/imperr; then
@@ -28,6 +28,20 @@ from astropy.io import fits
 a = np.random.RandomState(0).rand(50, 50)
 assert sla.det(a @ a.T) >= 0
 h = fits.PrimaryHDU(a); assert h.data.shape == (50, 50)
+PY
+# JAX must be able to create devices under the watcher (no ulimit -v by default).
+python3 - <<'PY' && echo "  smoke: jax devices/compute OK" || { echo "  smoke jax FAILED"; FAIL=$((FAIL+1)); }
+import jax
+import jax.numpy as jnp
+devs = jax.devices()
+assert len(devs) >= 1
+assert float(jnp.ones((64, 64)).sum()) == 4096.0
+print(jax.__version__, devs)
+PY
+# User-site must be enabled so agents can pip install --user extras.
+python3 - <<'PY' && echo "  smoke: user site enabled OK" || { echo "  smoke user-site FAILED"; FAIL=$((FAIL+1)); }
+import site
+assert site.ENABLE_USER_SITE is True
 PY
 echo
 echo "==== $PASS imports passed, $FAIL failed ===="

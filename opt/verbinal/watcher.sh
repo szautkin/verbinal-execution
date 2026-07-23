@@ -19,7 +19,7 @@ set -o pipefail
 # NOTE: deliberately NOT `set -e` -- a non-zero from user code or a helper must
 # never kill the watcher.
 
-WATCHER_VERSION="1.0.0"
+WATCHER_VERSION="1.1.0"
 KILL_AFTER="5s"              # grace after TERM before SIGKILL
 TIMEOUT_FLOOR=1
 MEM_FLOOR_KB=524288          # don't set ulimit -v below 512 MiB (would break python)
@@ -74,7 +74,11 @@ BASE="${VERBINAL_EXEC_DIR:-$USER_HOME/.verbinal/exec}"
 POLL_INTERVAL_MS="${VERBINAL_POLL_MS:-1000}"
 OUTPUT_CAP_BYTES="${VERBINAL_OUTPUT_CAP:-262144}"   # per stream (client window)
 TIMEOUT_CEIL="${VERBINAL_TIMEOUT_CEIL:-900}"
-MEM_PERCENT="${VERBINAL_MEM_PERCENT:-75}"           # ulimit -v as % of session RAM
+# Address-space cap as % of session RAM. Default 0 = disabled: JAX/XLA (and
+# similar runtimes) reserve large virtual address space that is not RSS, so a
+# blunt ulimit -v aborts them. Pod memory is still bounded by the cgroup.
+# Set mem_fraction in config (or VERBINAL_MEM_PERCENT) to opt back in.
+MEM_PERCENT="${VERBINAL_MEM_PERCENT:-0}"
 
 # Derive sleep intervals (seconds, may be fractional) from the poll interval.
 # Heartbeat refreshes at <= the poll interval and never slower than ~2s, so
@@ -235,9 +239,9 @@ process_request() {
         cd "$wd" || exit 127
         # CPU ceiling aligned to the wall-clock timeout (secondary guard).
         ulimit -t $(( timeout + 5 )) 2>/dev/null || true
-        # Address-space ceiling as a fraction of the session limit so one
-        # request can't OOM-kill the pod and drop the whole session.
-        if [ -n "$mem_kb" ]; then
+        # Optional address-space ceiling. Off by default (MEM_PERCENT=0): cgroup
+        # memory.max already bounds the pod, and ulimit -v breaks JAX/XLA.
+        if [ -n "$mem_kb" ] && [ "${MEM_PERCENT:-0}" -gt 0 ] 2>/dev/null; then
             lim=$(( mem_kb * MEM_PERCENT / 100 ))
             if [ "$lim" -ge "$MEM_FLOOR_KB" ]; then
                 ulimit -v "$lim" 2>/dev/null || true

@@ -8,6 +8,9 @@
 # headless file-drop executor and is a major size contributor. `ipython` is
 # kept (small, occasionally imported by snippets). Re-add `jupyter` here if you
 # ever need it.
+#
+# JAX is pinned to 0.10.x: 0.11+ drops manylinux cp311 wheels and this image
+# stays on python:3.11-slim.
 
 # CANFAR Platform
 canfar
@@ -15,7 +18,7 @@ canfar
 # Core Astronomy Packages
 astropy>=6.0.0
 numpy>=1.24.0
-scipy>=1.11.0
+scipy>=1.17.1
 matplotlib>=3.8.0
 pandas>=2.1.0
 
@@ -23,16 +26,25 @@ pandas>=2.1.0
 astroquery>=0.4.7
 photutils>=1.10.0
 specutils>=1.13.0
-reproject>=0.13.0
-regions>=0.9.0
+reproject>=0.19.0
+regions>=0.11
 
 # FITS and Data Handling
-fitsio>=1.2.0
+fitsio>=1.3.0
 h5py>=3.10.0
 
 # Machine Learning & Analysis
-scikit-learn>=1.3.0
-scikit-image>=0.22.0
+scikit-learn>=1.9.0
+scikit-image>=0.26.0
+
+# JAX astronomy (STARRED) + galaxy SED fitting (BAGPIPES)
+# CPU jaxlib only; GPU CUDA plugins are out of scope for this image.
+jax==0.10.2
+jaxlib==0.10.2
+optax>=0.2.2
+starred-astro>=1.6.0
+bagpipes>=1.3.6
+nautilus-sampler>=1.0.2
 
 # Utilities
 ipython>=8.18.0
