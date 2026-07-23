@@ -6,6 +6,10 @@ to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Dockerfile apt installs retry with HTTP pipelining disabled to survive
+  transient `deb.debian.org`/Fastly "File has unexpected size" mirror syncs.
+
 ## [0.0.2] - 2026-07-23
 
 New Harbor/Skaha image tag: `images.canfar.net/private-test/verbinal-execution:0.0.2`.
